@@ -16,8 +16,7 @@ END_STRING = "\r\n"
 threadLockHandle = threading.Lock()
 kvData = {}
 
-
-Commands = {
+commands = {
   'SET' : "set",
   'GET' : "get"
 }
@@ -43,7 +42,6 @@ def recieveData(sock):
 
 
 def getValue(key):
-  fileObject = {}
   result = []
   if key in kvData:
     result = kvData[key]
@@ -58,7 +56,6 @@ def setValue(key, value, flag, length):
       json.dump(kvData, filename)
       filename.close()
   finally:
-    print('lock relaeased')
     threadLockHandle.release()
 
 
@@ -76,11 +73,11 @@ def handleClient(connection, address):
 
   time.sleep(SLEEP_TIME)
 
-  if action == Commands['SET']:
+  if action == commands['SET']:
     setValue(key, valueString, keyString[2], keyString[4])
     responseMessage = response["stored"] + END_STRING
 
-  elif action == Commands['GET']:
+  elif action == commands['GET']:
     val = getValue(key)
     if val and val[0]:
       firstMessage = f"VALUE {key} {val[1]} {val[2]}{END_STRING}"
@@ -91,7 +88,6 @@ def handleClient(connection, address):
     responseMessage = response["end"] + END_STRING
 
   sendResponse(responseMessage, connection)
-  connection.close()
   pass
 
 
@@ -102,13 +98,8 @@ def sendResponse(response, connection):
     print('exception:', error)
     pass
 
-
-
 if __name__ == "__main__":
   print("Hello, I am a server")
-  #current number of connections
-  numberOfConnections = 0
-  connectionClose = False
 
   addrInfo = socket.getaddrinfo(IFACE, PORT)
 
@@ -128,13 +119,8 @@ if __name__ == "__main__":
 
   connectionSocket.listen()
   while(1):
-    if connectionClose:
-        connectionSocket.close()
-        break
-
     connection, address = connectionSocket.accept()
-    print(f"connection {numberOfConnections} from {address}")
-    numberOfConnections = numberOfConnections + 1
+    print(f"connection from {address}")
 
     newThread = threading.Thread(target=handleClient, args=(connection, address))
     newThread.start()
