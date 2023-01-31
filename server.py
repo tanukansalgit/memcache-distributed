@@ -3,15 +3,18 @@ import json
 from _thread import *
 import threading
 import time
+import os
 
 IFACE = "127.0.0.1"
 PORT = "9889"
 INITIAL_BUFFER_SIZE = 512
 SLEEP_TIME = 1
+DATA_FILE = "data.json"
 
 END_STRING = "\r\n"
 
 threadLockHandle = threading.Lock()
+kvData = {}
 
 
 Commands = {
@@ -42,24 +45,17 @@ def recieveData(sock):
 def getValue(key):
   fileObject = {}
   result = []
-  with open('data.json', 'r') as filename:
-    fileObject = json.load(filename)
-    if key in fileObject:
-      result = fileObject[key]
-    filename.close()
+  if key in kvData:
+    result = kvData[key]
   return result
 
 
 def setValue(key, value, flag, length):
-  fileObject= {}
   threadLockHandle.acquire(True)
   try:
-    with open('data.json', 'r+') as filename:
-      fileObject = json.load(filename)
-      filename.close()
-    with open('data.json', 'w') as filename:
-      fileObject[key] = [value, flag, length]
-      json.dump(fileObject, filename)
+    with open(DATA_FILE, 'w') as filename:
+      kvData[key] = [value, flag, length]
+      json.dump(kvData, filename)
       filename.close()
   finally:
     print('lock relaeased')
@@ -86,10 +82,11 @@ def handleClient(connection, address):
 
   elif action == Commands['GET']:
     val = getValue(key)
-    firstMessage = f"VALUE {key} {val[1]} {val[2]}{END_STRING}"
-    secondMessage = f"{val[0]}{END_STRING}"
-    sendResponse(firstMessage, connection)
-    sendResponse(secondMessage, connection)
+    if val and val[0]:
+      firstMessage = f"VALUE {key} {val[1]} {val[2]}{END_STRING}"
+      secondMessage = f"{val[0]}{END_STRING}"
+      sendResponse(firstMessage, connection)
+      sendResponse(secondMessage, connection)
 
     responseMessage = response["end"] + END_STRING
 
@@ -116,6 +113,14 @@ if __name__ == "__main__":
   addrInfo = socket.getaddrinfo(IFACE, PORT)
 
   socketType = socket.SOCK_STREAM
+
+  with open(DATA_FILE, 'w+') as filename:
+    if not os.stat(DATA_FILE).st_size:
+       json.dump({}, filename)
+       kvData = {}
+    else:
+      kvData = json.load(filename)
+    filename.close()
 
   #Initialising socket
   connectionSocket = socket.socket(socket.AF_INET, socketType)
