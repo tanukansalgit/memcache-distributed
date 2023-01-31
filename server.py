@@ -57,40 +57,45 @@ def setValue(key, value, flag, length):
       kvData[key] = [value, flag, length]
       json.dump(kvData, filename)
       filename.close()
+  except error:
+    print('Exception: ', error)
   finally:
     threadLockHandle.release()
 
 
 def handleClient(connection, address, isSleep):
-  responseMessage = ""
-  dataBytes = recieveData(connection).split("\r\n")
+  try:
+    responseMessage = ""
+    dataBytes = recieveData(connection).split("\r\n")
 
-  print(f"got message from {address}")
+    print(f"got message from {address}")
 
-  keyString = dataBytes[0].split(" ")
-  valueString = "".join(dataBytes[1:])
+    keyString = dataBytes[0].split(" ")
+    valueString = "".join(dataBytes[1:])
 
-  action = keyString[0]
-  key = keyString[1]
+    action = keyString[0]
+    key = keyString[1]
 
-  if isSleep:
-    time.sleep(random.random())
+    if isSleep:
+      time.sleep(random.random())
 
-  if action == commands['SET']:
-    setValue(key, valueString, keyString[2], keyString[4])
-    responseMessage = response["stored"] + END_STRING
+    if action == commands['SET']:
+      setValue(key, valueString, keyString[2], keyString[4])
+      responseMessage = response["stored"] + END_STRING
+    elif action == commands['GET']:
+      val = getValue(key)
+      if val and val[0]:
+        firstMessage = f"VALUE {key} {val[1]} {val[2]}{END_STRING}"
+        secondMessage = f"{val[0]}{END_STRING}"
+        sendResponse(firstMessage, connection)
+        sendResponse(secondMessage, connection)
+      responseMessage = response["end"] + END_STRING
+    else:
+      raise Exception('Invalid command')
 
-  elif action == commands['GET']:
-    val = getValue(key)
-    if val and val[0]:
-      firstMessage = f"VALUE {key} {val[1]} {val[2]}{END_STRING}"
-      secondMessage = f"{val[0]}{END_STRING}"
-      sendResponse(firstMessage, connection)
-      sendResponse(secondMessage, connection)
-
-    responseMessage = response["end"] + END_STRING
-
-  sendResponse(responseMessage, connection)
+    sendResponse(responseMessage, connection)
+  except error:
+    print("Exception Occured : ", error)
   pass
 
 
@@ -98,12 +103,12 @@ def sendResponse(response, connection):
   try:
     connection.sendall(response.encode())
   except error:
-    print('exception:', error)
+    print('Exception:', error)
     pass
 
 if __name__ == "__main__":
   global threadLockHandle
-  
+
   print("Hello, I am a server")
   threadLockHandle = threading.Lock()
   addrInfo = socket.getaddrinfo(IFACE, PORT)
