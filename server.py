@@ -4,16 +4,17 @@ from _thread import *
 import threading
 import time
 import os
+import random
 
 IFACE = "127.0.0.1"
 PORT = "9889"
-INITIAL_BUFFER_SIZE = 512
-SLEEP_TIME = 1
+INITIAL_BUFFER_SIZE = 1024
+
 DATA_FILE = "data.json"
 
 END_STRING = "\r\n"
 
-threadLockHandle = threading.Lock()
+
 kvData = {}
 
 commands = {
@@ -26,9 +27,6 @@ response = {
   "notStored" : "NOT-STORED",
   "end" : "END"
 }
-
-def getBinary(data):
-  return b"" + data
 
 def recieveData(sock):
   data = b''
@@ -49,7 +47,11 @@ def getValue(key):
 
 
 def setValue(key, value, flag, length):
-  threadLockHandle.acquire(True)
+
+  while threadLockHandle.locked():
+    continue
+
+  threadLockHandle.acquire()
   try:
     with open(DATA_FILE, 'w') as filename:
       kvData[key] = [value, flag, length]
@@ -59,7 +61,7 @@ def setValue(key, value, flag, length):
     threadLockHandle.release()
 
 
-def handleClient(connection, address):
+def handleClient(connection, address, isSleep):
   responseMessage = ""
   dataBytes = recieveData(connection).split("\r\n")
 
@@ -71,7 +73,8 @@ def handleClient(connection, address):
   action = keyString[0]
   key = keyString[1]
 
-  time.sleep(SLEEP_TIME)
+  if isSleep:
+    time.sleep(random.random())
 
   if action == commands['SET']:
     setValue(key, valueString, keyString[2], keyString[4])
@@ -99,8 +102,10 @@ def sendResponse(response, connection):
     pass
 
 if __name__ == "__main__":
+  global threadLockHandle
+  
   print("Hello, I am a server")
-
+  threadLockHandle = threading.Lock()
   addrInfo = socket.getaddrinfo(IFACE, PORT)
 
   socketType = socket.SOCK_STREAM
@@ -122,7 +127,7 @@ if __name__ == "__main__":
     connection, address = connectionSocket.accept()
     print(f"connection from {address}")
 
-    newThread = threading.Thread(target=handleClient, args=(connection, address))
+    newThread = threading.Thread(target=handleClient, args=(connection, address, False))
     newThread.start()
 
 

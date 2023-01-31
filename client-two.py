@@ -9,14 +9,12 @@ PORT = 9889
 threads = []
 
 keys = ['some_key_3']*10 + ['some_key_4']*10 + ['hello']*30
-print(keys)
 random.shuffle(keys)
-print(keys)
 
 def getFunction(key):
   client = Client(HOST + ":" + str(PORT))
   result = client.get(key)
-  print('result==', result)
+  print(f"value for key : {key} = {result}")
   client.close()
 
 for i in range(50):
@@ -26,5 +24,5 @@ for i in range(50):
 for t in threads:
   t.start()
 
-  # for t in threads:
-  #   t.join()
+for t in threads:
+  t.join()
