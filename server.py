@@ -11,6 +11,8 @@ SLEEP_TIME = 1
 
 END_STRING = "\r\n"
 
+threadLockHandle = threading.Lock()
+
 
 Commands = {
   'SET' : "set",
@@ -50,8 +52,7 @@ def getValue(key):
 
 def setValue(key, value, flag, length):
   fileObject= {}
-  thread = threading.Lock()
-  thread.acquire(True)
+  threadLockHandle.acquire(True)
   try:
     with open('data.json', 'r+') as filename:
       fileObject = json.load(filename)
@@ -62,7 +63,7 @@ def setValue(key, value, flag, length):
       filename.close()
   finally:
     print('lock relaeased')
-    thread.release()
+    threadLockHandle.release()
 
 
 def handleClient(connection, address):
