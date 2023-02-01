@@ -38,7 +38,6 @@ def recieveData(sock):
 
   return data.decode()
 
-
 def getValue(key):
   result = []
   if key in kvData:
@@ -47,10 +46,6 @@ def getValue(key):
 
 
 def setValue(key, value, flag, length):
-
-  while threadLockHandle.locked():
-    continue
-
   threadLockHandle.acquire()
   try:
     with open(DATA_FILE, 'w') as filename:
@@ -63,12 +58,10 @@ def setValue(key, value, flag, length):
     threadLockHandle.release()
 
 
-def handleClient(connection, address, isSleep):
+def handleClient(connection, isSleep):
   try:
     responseMessage = ""
     dataBytes = recieveData(connection).split("\r\n")
-
-    print(f"got message from {address}")
 
     keyString = dataBytes[0].split(" ")
     valueString = "".join(dataBytes[1:])
@@ -132,7 +125,7 @@ if __name__ == "__main__":
     connection, address = connectionSocket.accept()
     print(f"connection from {address}")
 
-    newThread = threading.Thread(target=handleClient, args=(connection, address, False))
+    newThread = threading.Thread(target=handleClient, args=(connection, False))
     newThread.start()
 
 
