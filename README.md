@@ -35,10 +35,12 @@ With the evaluation graphs, my observation is that Response time is directly pro
 
 ### Performance evaluation for memcached set command:
 Here, the thread_latency seems to be increasing with an increased number of threads.
+![out1](https://user-images.githubusercontent.com/95732659/215923620-d702787e-cb39-4fbf-8a31-528f1ebb85e3.png)
 
 
 ### Performance evaluation for memcached get command:
 In case of ‘get’, no I/O operation is performed. It reads data from an in-memory data structure.
+![out](https://user-images.githubusercontent.com/95732659/215923610-cfaf99c3-cf11-4072-ac9c-5c74913e255f.png)
 
 
 ## KEY AND VALUE SIZE LIMITS
